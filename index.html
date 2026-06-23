@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT Sirkular - QR Scanner Material V5</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --navy:#0f2747; --bg:#f5f7fb; --line:#e2e8f0; --muted:#64748b;
+      --green:#16a34a; --blue:#2563eb; --red:#ef4444; --orange:#f97316;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#0f172a}
+    .app{display:flex;min-height:100vh}
+    .sidebar{width:260px;background:linear-gradient(180deg,#0f2747,#071323);color:white;padding:22px 16px;position:fixed;inset:0 auto 0 0}
+    .brand{font-size:22px;font-weight:900;margin-bottom:6px}
+    .sub{font-size:12px;color:#cbd5e1;line-height:1.45;margin-bottom:24px}
+    .nav button{display:block;width:100%;border:0;background:transparent;color:#dbeafe;text-align:left;padding:13px 14px;border-radius:12px;margin:5px 0;font-weight:800;cursor:pointer}
+    .nav button.active,.nav button:hover{background:#1d4ed8;color:white}
+    .main{margin-left:260px;width:calc(100% - 260px);padding:24px}
+    .topbar{background:white;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(15,23,42,.06);margin-bottom:22px}
+    h1{font-size:24px;margin:0}
+    h2{margin:0 0 10px}
+    .small{font-size:12px;color:var(--muted);line-height:1.45}
+    .tag{background:#dcfce7;color:#166534;border-radius:999px;padding:8px 12px;font-weight:900;font-size:12px;white-space:nowrap}
+    .section{display:none} .section.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+    .layout-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .card{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+    .metric-title{font-size:13px;color:var(--muted);font-weight:800;min-height:34px}
+    .metric-value{font-size:26px;font-weight:900;margin-top:8px}
+    .qr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    .qr-card{border:2px solid var(--line);border-radius:16px;overflow:hidden;background:white;color:#0f172a}
+    .qr-head{color:white;padding:12px;font-weight:900}
+    .qr-body{padding:16px;text-align:center}
+    .qr-img{width:170px;height:170px;background:white;border-radius:12px;padding:8px;border:1px solid var(--line)}
+    .qr-code{font-size:22px;font-weight:900;margin-top:10px;padding:10px;border:2px dashed currentColor;border-radius:12px}
+    label{font-weight:800;font-size:13px;margin:12px 0 6px;display:block}
+    input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+    input[readonly]{background:#f1f5f9;color:#475569}
+    .btn{border:0;border-radius:12px;padding:13px 16px;font-weight:900;cursor:pointer}
+    .btn-primary{background:var(--green);color:white;width:100%;margin-top:16px}
+    .btn-blue{background:var(--blue);color:white}
+    .btn-red{background:var(--red);color:white}
+    .btn-gray{background:#e2e8f0;color:#0f172a}
+    .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    table{width:100%;border-collapse:collapse;background:white;overflow:hidden;border-radius:14px}
+    th,td{padding:13px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+    th{background:#f8fafc;color:#334155}
+    .bars{display:flex;align-items:flex-end;gap:18px;height:230px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:15px 15px 0}
+    .barwrap{flex:1;text-align:center;font-size:11px;font-weight:800;color:#334155}
+    .bar{height:4px;border-radius:12px 12px 0 0;margin-bottom:8px;color:white;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:12px;min-height:4px}
+    .bar.zero{background:#cbd5e1!important;color:#475569;padding-top:0}
+    .empty{padding:22px;text-align:center;color:#64748b;background:#f8fafc;border-radius:12px;font-weight:700}
+    .note{border-radius:16px;padding:14px;margin:0 0 16px;font-size:14px;line-height:1.5}
+    .warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+    .ok{background:#ecfdf5;border:1px solid #bbf7d0;color:#166534}
+    .danger{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+    #reader{width:100%;max-width:440px;margin:auto;border-radius:16px;overflow:hidden}
+    @media(max-width:1000px){
+      .grid,.layout-2,.qr-grid{grid-template-columns:1fr}
+      .sidebar{position:relative;width:100%;height:auto}
+      .app{display:block}
+      .main{margin-left:0;width:100%;padding:14px}
+      .topbar{display:block}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">♻ SIRKULAR</div>
+      <div class="sub">V5 Fix Scanner<br/>Material Produksi</div>
+      <div class="nav">
+        <button class="active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+        <button onclick="showPage('qr',this)">🔳 QR Material</button>
+        <button onclick="showPage('scan',this)">📷 Scan QR</button>
+        <button onclick="showPage('input',this)">⚖ Input Timbangan</button>
+        <button onclick="showPage('data',this)">📋 Data Timbangan</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Web Monitoring Material Produksi PT Sirkular</h1>
+          <div class="small">QR scan otomatis memilih material, lalu berat diinput dari timbangan gantung.</div>
+        </div>
+        <div class="tag">V5 SCANNER FIX</div>
+      </div>
+
+      <section id="dashboard" class="section active">
+        <div class="grid" id="metricGrid"></div>
+        <div class="layout-2">
+          <div class="card">
+            <h2>Grafik Timbangan per Material</h2>
+            <div class="bars" id="chart"></div>
+          </div>
+          <div class="card">
+            <h2>Data Timbangan Terbaru</h2>
+            <table>
+              <thead><tr><th>Waktu</th><th>ID QR</th><th>Material</th><th>Berat</th></tr></thead>
+              <tbody id="latestRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="qr" class="section">
+        <div class="card">
+          <h2>QR Material</h2>
+          <p class="small">QR ini berisi ID material. Untuk percobaan kamera: tampilkan QR ini di laptop/HP lain, lalu scan dari menu Scan QR.</p>
+          <div class="qr-grid" id="qrGrid"></div>
+        </div>
+      </section>
+
+      <section id="scan" class="section">
+        <div class="layout-2">
+          <div class="card">
+            <h2>Scan QR Material</h2>
+            <div id="secureWarning"></div>
+            <div id="reader"></div>
+            <div class="btn-row">
+              <button class="btn btn-blue" onclick="startScanner()">Mulai Scanner Kamera</button>
+              <button class="btn btn-red" onclick="stopScanner()">Stop Scanner</button>
+            </div>
+            <div id="scanStatus" class="note warn" style="margin-top:14px">Tekan tombol Mulai Scanner Kamera.</div>
+          </div>
+
+          <div class="card">
+            <h2>Simulasi Scan Cepat</h2>
+            <p class="small">Kalau dibuka dari file HP dengan alamat content://, kamera memang diblokir browser. Untuk demo tanpa hosting, pakai tombol ini.</p>
+            <div id="scanButtons"></div>
+            <label>Atau ketik/paste hasil scan QR</label>
+            <input id="manualScan" placeholder="Contoh: PET-DNP-01" />
+            <button class="btn btn-primary" onclick="handleScan(document.getElementById('manualScan').value)">Proses Hasil Scan</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="input" class="section">
+        <div class="layout-2">
+          <div class="card">
+            <h2>Input Data Timbangan</h2>
+            <label>Hasil Scan QR / ID Material</label>
+            <input id="materialId" readonly value="PET-DNP-01" />
+            <label>Nama Material</label>
+            <input id="materialName" readonly value="PET CLEAN -DNP" />
+            <label>Berat dari Timbangan Gantung (kg)</label>
+            <input id="berat" type="number" step="0.01" placeholder="Contoh: 153.0" />
+            <button class="btn btn-primary" onclick="saveData()">Simpan Data ke Web</button>
+          </div>
+          <div class="card">
+            <h2>Alur Percobaan</h2>
+            <div class="note ok">
+              1. Scan QR material.<br/>
+              2. Form otomatis terisi.<br/>
+              3. Timbang material dengan timbangan gantung.<br/>
+              4. Input berat.<br/>
+              5. Dashboard otomatis update.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="data" class="section">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+            <h2>Riwayat Data Timbangan</h2>
+            <div class="btn-row">
+              <button class="btn btn-blue" onclick="exportCSV()">Export CSV</button>
+              <button class="btn btn-red" onclick="resetData()">Reset Data</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>No</th><th>Waktu</th><th>ID QR</th><th>Material</th><th>Berat (kg)</th></tr></thead>
+            <tbody id="allRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const materials = [
+{id:'PET-DNP-01', name:'PET CLEAN -DNP', color:'#2563eb', qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASIAAAEiCAIAAADS3EjhAAAElUlEQVR4nO3dQW7bMBBA0aro/a/sXqAgAjA/5Kjv7W0rVj648GD0fD6fX0Dp9+kLgPeTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBrk/pz74eZ5THx35fD6nL+Ef1t/z+prdo+/iNIOczCAnM8jJDHIyg5zMICczyMkMcjKD3LEpkLWJExU7r92Zxli/tvsm33ePOk4zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8hdOgWy1v3Sf2pm4tTGju7vnXiPOk4zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8iNnAJ5n4lzHnyd0wxyMoOczCAnM8jJDHIyg5zMICczyMkMcqZAfsipSY6dLSN8F6cZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRGToFMnF3otn3caeI96jjNICczyMkMcjKDnMwgJzPIyQxyMoOczCB36RTI+6YidnZy3LnP4333qOM0g5zMICczyMkMcjKDnMwgJzPIyQxyMoPcY2fDdKeeNcPXOc0gJzPIyQxyMoOczCAnM8jJDHIyg5zMIHdsF8ip3Rh37uTo9mrcuSmk+67unGtxmkFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlB7tInwuzYmajoZkR23DnJsdZ9VxOfnuM0g5zMICczyMkMcjKDnMwgJzPIyQxyMoPcyCmQOycMdt65szMV8b9t7Og4zSAnM8jJDHIyg5zMICczyMkMcjKDnMwg90z8Pb7burF26pkvEydIdt55zS4Q4B9kBjmZQU5mkJMZ5GQGOZlBTmaQkxnkLt0FcufTVU7NLnTPqemmIrprPjUDtMNpBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAa5kbtAJuqmIta6GZGJ8yWnOM0gJzPIyQxyMoOczCAnM8jJDHIyg5zMIHdsCmTiRoe1bsvIqUmOtTuvas0TYeC1ZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5C59IsydGx0mTie8b87jzv+NNacZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeQunQJZe980xp0bO+7c5zFxgsRpBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAa5kVMgE+3MH3SzC6cmOTp3bgpxmkFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBzhTIDzm1wWJnn8edG0q613acZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQGzkFcue+h7VT19xNkOx87p3Pmuk4zSAnM8jJDHIyg5zMICczyMkMcjKDnMwgd+kUyMRf+tdO7bc4tRuj+9yJMyJOM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIPRP3asAsTjPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoPcX0XKKE+0rV+OAAAAAElFTkSuQmCC'},
+{id:'HDPE-MIX-01', name:'HDPE MIX', color:'#16a34a', qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASIAAAEiCAIAAADS3EjhAAAEh0lEQVR4nO3dMZLbQAwAQcvl/39ZTh1tYHqMBas7lygdNbXBocDP9/v9AZR+Tn8AeD+ZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkPs1deHP5zN16cj3+/3r157/GlPv7B79K04zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8iNTYGcTf23/uzJVMSdcx5PvO8edZxmkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpC7dArkrPtP/9TMRPeNpmZENt6jjtMMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIrp0Dep9sFwg2cZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQMwXynzyZ1di4/YI/Oc0gJzPIyQxyMoOczCAnM8jJDHIyg5zMILdyCmTjVMTUto+pv9XGe9RxmkFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlB7tIpkPc95eT8jZ7MTJxf2133ffeo4zSDnMwgJzPIyQxyMoOczCAnM8jJDHIyg9zHzgaoOc0gJzPIyQxyMoOczCAnM8jJDHIyg5zMIDe2C+TJjoqNrz3b+M5T1536Rk84zSAnM8jJDHIyg5zMICczyMkMcjKDnMwgd+kukDufNjL1/JSp2ZSzbp6mM/Vrd5pBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQW5sF8jZ1D6Ps27e4s6ZifftXJniNIOczCAnM8jJDHIyg5zMICczyMkMcjKD3NgukI0bLLrrnk3NiNz52zi7c0bEaQY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGuZVTICY5/tV1z+78VGd37hFxmkFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBbuyJMN3zUzrdRMWdUy9ndz7F5k5OM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIXboLZKOpGZGpd35y3bM7n+ryhNMMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHJju0DO7pwD2PiElDsnSDbuPnnCaQY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGuUunQM42TmNMPRHmzi0jT+7gxi0jTjPIyQxyMoOczCAnM8jJDHIyg5zMICczyK2cAtnoffMlnY2f+cxpBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5UyD/SbfBotuMcufOlY0zIk4zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8itnAK5c9/D2cZJjo2f+U5OM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIXToF8r45gO65LWdP3rnbq7FxNuUJpxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5D4b92rALk4zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKD3G+70CVJm+d8kwAAAABJRU5ErkJggg=='},
+{id:'PP-MIX-01', name:'PP MIX', color:'#f59e0b', qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASIAAAEiCAIAAADS3EjhAAAEmUlEQVR4nO3dQXIbMQwAwWwq//+y8gNe6BHBdffdkqz1FA5Gkc/n8/kDlP6e/gDwfjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwg9+/UGz/Pc+qtI5/P58j77nyT68/sGf0U0wxyMoOczCAnM8jJDHIyg5zMICczyMkMcse2QNZO/bd+bWcrYv2zN25jvO8ZdUwzyMkMcjKDnMwgJzPIyQxyMoOczCAnM8gN3QJZ6/7T32027LzyjTsiNz6jjmkGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBrkrt0DeZ+ekEOYzzSAnM8jJDHIyg5zMICczyMkMcjKDnMwgZwvkS06djTHzpJDfxjSDnMwgJzPIyQxyMoOczCAnM8jJDHIyg9yVWyA3no3x23Y1bnxGHdMMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHJDt0DetxWxc+fLzPti3veMOqYZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeQeZzZMcGqjwtP/DtMMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHLHzgI5dTbGjWdyzPxUa92nmvn7rplmkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpAbeiPM2s5WxKn3PbUjsmPnm+z2PHZ+9tSOiGkGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBrkrb4TpthNOvfKpTY4b33fmnseaaQY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGuSvPAlm7cc+j+1SnzuS48Sl0TDPIyQxyMoOczCAnM8jJDHIyg5zMICczyA3dAjl1q8vaqZtKZt6Qcupenu6VO6YZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeSuvBHmRjNPv5h5fsnazNM+1kwzyMkMcjKDnMwgJzPIyQxyMoOczCAnM8gdOwvkxhMd1nZuZll/G6e+q1M7Iu9jmkFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBbuiNMDNPdLjxnpqZZ5CsvW+DxDSDnMwgJzPIyQxyMoOczCAnM8jJDHIyg9zQLZC1mdsYa6c2G7ozSGbuecy8L8Y0g5zMICczyMkMcjKDnMwgJzPIyQxyMoPclVsgNzp1rsbazHtqZn5XO0wzyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jZAvmSU2eB7OxMzNyouHFHxDSDnMwgJzPIyQxyMoOczCAnM8jJDHIyg9yVWyAztxPWdnYXuvddO7VRcWpjpmOaQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFu6BbI+/YAdn6jnW2MmWdjdJ9q5l+OaQY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGuefGczXgLqYZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQU5mkJMZ5GQGOZlB7j/+MgdzVCd7jwAAAABJRU5ErkJggg=='},
+{id:'PET-CLR-01', name:'PET COLOUR', color:'#ef4444', qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASIAAAEiCAIAAADS3EjhAAAEj0lEQVR4nO3dQY4aMRBA0XSU+1+ZbLOyInk+dsF7e6CHni8vKFU/r9frF1D6ffoC4PPJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg9yfUx/8PM+pj468Xq/onbvvan3N7tFPcZpBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQe7YFMjaqV/r13amItavXf+9d85qfN496jjNICczyMkMcjKDnMwgJzPIyQxyMoOczCB36RTI2qndGN077/xFd86ITLxHHacZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRGToF8np1Jjp0tI7yH0wxyMoOczCAnM8jJDHIyg5zMICczyMkMcqZA3qTb9rHzuWZE3sNpBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAa5kVMgE2cXvm2S486rOsVpBjmZQU5mkJMZ5GQGOZlBTmaQkxnkZAa5S6dAdjZn3GniJMfa592jjtMMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHLPxPkD/nXqWTP8P6cZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeSO7QLZ2Y0x8bWnnLqq7ruaeBecZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQu/SJMGvdL/0TZ0ROfRtrO99V986nZkScZpCTGeRkBjmZQU5mkJMZ5GQGOZlBTmaQGzkFsmNnhmBndmHntWvdVMS3bezoOM0gJzPIyQxyMoOczCAnM8jJDHIyg5zMIPdM/D3+zo0d3X6LUyZ+V3dOnzjNICczyMkMcjKDnMwgJzPIyQxyMoOczCB36S6QiXMe3/bO3ed2G1lOcZpBTmaQkxnkZAY5mUFOZpCTGeRkBjmZQW7kLpCJuqmItW5iZuJ8ySlOM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIHZsCmbjRYe3Uxo5vmy/Z4Ykw8LFkBjmZQU5mkJMZ5GQGOZlBTmaQkxnkLn0izJ0bHSZOJ3zenMed/xtrTjPIyQxyMoOczCAnM8jJDHIyg5zMICczyF06BbJmGuOnXru+qjs3lEycIHGaQU5mkJMZ5GQGOZlBTmaQkxnkZAY5mUFu5BTIRKeeF7N2akakc+emEKcZ5GQGOZlBTmaQkxnkZAY5mUFOZpCTGeRMgbzJqQ0WO7Mad86IdDtIOk4zyMkMcjKDnMwgJzPIyQxyMoOczCAnM8iNnAK5c9/D2qmJilMTJN3US/c8oI7TDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyl06BTPylf+3UREW3G+PUPZo4I+I0g5zMICczyMkMcjKDnMwgJzPIyQxyMoPcM3GvBsziNIOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8jJDHIyg5zMICczyMkMcjKDnMwgJzPIyQxyMoOczCAnM8j9BVnpLlVX/AReAAAAAElFTkSuQmCC'}
+];
+    let data = JSON.parse(localStorage.getItem('sirkularDataV5') || '[]');
+    let html5QrCode = null;
+
+    function showPage(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      else {
+        const index = {dashboard:0, qr:1, scan:2, input:3, data:4}[id];
+        document.querySelectorAll('.nav button')[index]?.classList.add('active');
+      }
+      render();
+      if (id === 'scan') checkCameraAccess();
+    }
+
+    function checkCameraAccess() {
+      const box = document.getElementById('secureWarning');
+      const protocol = window.location.protocol;
+      const isSecure = window.isSecureContext || protocol === 'https:' || protocol === 'http:' && location.hostname === 'localhost';
+      if (!isSecure) {
+        box.innerHTML = `<div class="note danger">
+          Kamera tidak bisa aktif karena web dibuka sebagai file lokal/content://.<br>
+          Untuk scanner kamera asli, upload file ini ke Netlify/Vercel agar menjadi link HTTPS.<br>
+          Mode simulasi scan tetap bisa dipakai untuk demo capstone.
+        </div>`;
+      } else {
+        box.innerHTML = `<div class="note ok">Mode HTTPS/localhost terdeteksi. Kamera bisa dicoba.</div>`;
+      }
+    }
+
+    function findMaterial(raw) {
+      if (!raw) return null;
+      let text = String(raw).trim();
+      try {
+        if (text.includes('?') || text.startsWith('http')) {
+          const url = new URL(text, window.location.href);
+          text = url.searchParams.get('material') || url.searchParams.get('id') || text;
+        }
+      } catch(e) {}
+      text = text.replace(/^#/, '').trim().toUpperCase();
+      return materials.find(m => m.id.toUpperCase() === text || m.name.toUpperCase() === text);
+    }
+
+    function handleScan(raw) {
+      const m = findMaterial(raw);
+      if (!m) {
+        alert('QR tidak dikenali. Gunakan QR material dari menu QR Material.');
+        return;
+      }
+      selectMaterial(m.id);
+    }
+
+    function selectMaterial(id) {
+      const m = materials.find(x => x.id === id);
+      document.getElementById('materialId').value = m.id;
+      document.getElementById('materialName').value = m.name;
+      document.getElementById('berat').value = '';
+      showPage('input');
+      setTimeout(() => document.getElementById('berat').focus(), 200);
+    }
+
+    async function startScanner() {
+      checkCameraAccess();
+      const status = document.getElementById('scanStatus');
+      if (!window.Html5Qrcode) {
+        status.className = 'note danger';
+        status.innerHTML = 'Library scanner belum termuat. Pastikan HP tersambung internet atau upload ke hosting.';
+        return;
+      }
+      try {
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) throw new Error('Kamera tidak ditemukan');
+
+        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label)) || cameras[cameras.length - 1];
+
+        await html5QrCode.start(
+          backCam.id,
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          decodedText => {
+            status.className = 'note ok';
+            status.textContent = 'QR terbaca: ' + decodedText;
+            handleScan(decodedText);
+            stopScanner();
+          },
+          () => {}
+        );
+
+        status.className = 'note ok';
+        status.textContent = 'Scanner aktif. Arahkan kamera ke QR material.';
+      } catch (err) {
+        status.className = 'note danger';
+        status.innerHTML = 'Kamera gagal aktif: ' + (err.message || err) + '<br>Kalau alamat browser diawali content://, itu memang diblokir. Upload ke HTTPS agar kamera bisa jalan.';
+      }
+    }
+
+    async function stopScanner() {
+      try {
+        if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+        document.getElementById('scanStatus').className = 'note warn';
+        document.getElementById('scanStatus').textContent = 'Scanner dihentikan.';
+      } catch(e) {}
+    }
+
+    function saveData() {
+      const id = document.getElementById('materialId').value;
+      const name = document.getElementById('materialName').value;
+      const berat = parseFloat(document.getElementById('berat').value);
+      if (!berat || berat <= 0) {
+        alert('Masukkan berat yang valid.');
+        return;
+      }
+      const now = new Date();
+      const waktu = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+      data.unshift({waktu, id, name, berat});
+      localStorage.setItem('sirkularDataV5', JSON.stringify(data));
+      document.getElementById('berat').value = '';
+      alert('Data berhasil disimpan.');
+      showPage('dashboard');
+    }
+
+    function totals() {
+      const t = {};
+      materials.forEach(m => t[m.name] = 0);
+      data.forEach(d => t[d.name] = (t[d.name] || 0) + d.berat);
+      return t;
+    }
+
+    function renderMetrics() {
+      const t = totals();
+      document.getElementById('metricGrid').innerHTML = materials.map(m => `
+        <div class="card">
+          <div class="metric-title">${m.name}</div>
+          <div class="metric-value">${(t[m.name] || 0).toFixed(2)} kg</div>
+        </div>
+      `).join('');
+    }
+
+    function renderChart() {
+      const t = totals();
+      const max = Math.max(...Object.values(t), 0);
+      document.getElementById('chart').innerHTML = materials.map(m => {
+        const val = t[m.name] || 0;
+        const h = max > 0 ? Math.max(18, (val / max) * 190) : 4;
+        const zeroClass = val === 0 ? 'zero' : '';
+        return `<div class="barwrap">
+          <div class="bar ${zeroClass}" style="height:${h}px;background:${m.color}">${val > 0 ? val.toFixed(1) : ''}</div>
+          ${m.name}<br><span class="small">${val.toFixed(2)} kg</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderQR() {
+      document.getElementById('qrGrid').innerHTML = materials.map(m => `
+        <div class="qr-card" style="color:${m.color}">
+          <div class="qr-head" style="background:${m.color}">${m.name}</div>
+          <div class="qr-body">
+            <img class="qr-img" src="${m.qr}" alt="QR ${m.id}">
+            <div class="qr-code">${m.id}</div>
+            <div class="btn-row" style="justify-content:center">
+              <button class="btn btn-gray" onclick="selectMaterial('${m.id}')">Simulasi scan</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('scanButtons').innerHTML = materials.map(m => `
+        <button class="btn btn-gray" style="margin:6px 6px 6px 0" onclick="handleScan('${m.id}')">Scan ${m.name}</button>
+      `).join('');
+    }
+
+    function renderRows() {
+      if (data.length === 0) {
+        document.getElementById('latestRows').innerHTML = `<tr><td colspan="4"><div class="empty">Belum ada data penimbangan</div></td></tr>`;
+        document.getElementById('allRows').innerHTML = `<tr><td colspan="5"><div class="empty">Belum ada data penimbangan</div></td></tr>`;
+      } else {
+        document.getElementById('latestRows').innerHTML = data.slice(0,5).map(d => `
+          <tr><td>${d.waktu}</td><td>${d.id}</td><td>${d.name}</td><td>${d.berat.toFixed(2)} kg</td></tr>
+        `).join('');
+        document.getElementById('allRows').innerHTML = data.map((d,i) => `
+          <tr><td>${i+1}</td><td>${d.waktu}</td><td>${d.id}</td><td>${d.name}</td><td>${d.berat.toFixed(2)}</td></tr>
+        `).join('');
+      }
+    }
+
+    function exportCSV() {
+      const rows = [['No','Waktu','ID QR','Material','Berat kg'], ...data.map((d,i)=>[i+1,d.waktu,d.id,d.name,d.berat])];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'data_timbangan_material_sirkular.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetData() {
+      if (confirm('Hapus semua data demo?')) {
+        data = [];
+        localStorage.removeItem('sirkularDataV5');
+        render();
+      }
+    }
+
+    function render() {
+      renderMetrics();
+      renderChart();
+      renderQR();
+      renderRows();
+    }
+
+    function autoDetectFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('material') || params.get('id') || window.location.hash.replace('#','');
+      if (raw) handleScan(raw);
+    }
+
+    render();
+    setTimeout(autoDetectFromUrl, 250);
+  </script>
+</body>
+</html>
